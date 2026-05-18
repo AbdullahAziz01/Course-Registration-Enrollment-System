@@ -1,0 +1,19 @@
+================================================================================
+  CourseRegistrationDB — run these scripts in SSMS in EXACTLY this order
+================================================================================
+
+  1. 001_create_tables.sql     → database + all tables (also drops old tables)
+  2. 002_stored_procedures.sql → stored procedures
+  3. 003_triggers.sql          → audit + seat-safety triggers
+  4. 004_indexes.sql           → performance indexes (safe to re-run)
+  5. 005_seed_data.sql         → sample students, courses, sections, users, etc.
+
+  6. 006_waitlist_cleanup.sql  → OPTIONAL on a FRESH install (001 already correct).
+                                 Run if you ever had an OLD Waitlist with a "Position"
+                                 column or without RequestedAt — harmless no-op otherwise.
+
+After success: Messages pane should show the PRINT lines from each script with no errors.
+
+================================================================================
+  Re-run from scratch: execute 001 through 005 again (006 optional).
+================================================================================

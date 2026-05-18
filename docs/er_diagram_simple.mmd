@@ -1,0 +1,63 @@
+%% SIMPLER diagram (core tables only) — easier to read on mermaid.live
+%% Paste at https://mermaid.live
+
+erDiagram
+    direction LR
+
+    Students {
+        varchar EnrollmentNo PK
+        varchar StudentName
+        varchar Department
+    }
+
+    Courses {
+        int CourseID PK
+        varchar CourseCode UK
+        varchar CourseName
+    }
+
+    Instructors {
+        int InstructorID PK
+        varchar InstructorName
+    }
+
+    Sections {
+        int SectionID PK
+        int CourseID FK
+        int InstructorID FK
+        int SeatsAvailable
+    }
+
+    Enrollments {
+        int EnrollmentID PK
+        varchar EnrollmentNo FK
+        int SectionID FK
+        varchar Status
+    }
+
+    Waitlist {
+        int WaitlistID PK
+        varchar EnrollmentNo FK
+        int SectionID FK
+    }
+
+    TimeSlots {
+        int SlotID PK
+        int SectionID FK
+        varchar DayOfWeek
+    }
+
+    Users {
+        int UserID PK
+        varchar Username UK
+        varchar Role
+    }
+
+    Courses ||--o{ Sections : offers
+    Instructors ||--o{ Sections : teaches
+    Students ||--o{ Enrollments : registers
+    Sections ||--o{ Enrollments : has
+    Students ||--o{ Waitlist : queues
+    Sections ||--o{ Waitlist : holds
+    Sections ||--o{ TimeSlots : scheduled_in
+    Students |o--o{ Users : login

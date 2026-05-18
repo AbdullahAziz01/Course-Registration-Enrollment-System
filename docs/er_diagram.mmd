@@ -1,0 +1,120 @@
+%% ============================================================
+%% CourseRegistrationDB — ER Diagram for https://mermaid.live
+%% ============================================================
+%% HOW TO USE:
+%%   1. Select ALL text below (from "erDiagram" to the last line)
+%%   2. Open https://mermaid.live
+%%   3. Delete default code, paste this entire file
+%%   4. If diagram is cramped: Actions → Configuration → layout: elk
+%%   5. Export → PNG or SVG → save as figures/er_diagram.png
+%% ============================================================
+
+erDiagram
+    direction TB
+
+    Students {
+        varchar EnrollmentNo PK
+        varchar StudentName
+        varchar Email UK
+        varchar Department
+        int Semester
+        decimal CGPA
+    }
+
+    Courses {
+        int CourseID PK
+        varchar CourseCode UK
+        varchar CourseName
+        int CreditHours
+        varchar Department
+    }
+
+    Instructors {
+        int InstructorID PK
+        varchar InstructorName
+        varchar Department
+        varchar Email UK
+    }
+
+    Sections {
+        int SectionID PK
+        int CourseID FK
+        int InstructorID FK
+        char SectionName
+        int SeatsAvailable
+        int TotalSeats
+        varchar Semester
+    }
+
+    Prerequisites {
+        int CourseID PK
+        int PrerequisiteCourseID PK
+    }
+
+    Enrollments {
+        int EnrollmentID PK
+        varchar EnrollmentNo FK
+        int SectionID FK
+        varchar Status
+        varchar Grade
+        datetime EnrolledAt
+    }
+
+    Waitlist {
+        int WaitlistID PK
+        varchar EnrollmentNo FK
+        int SectionID FK
+        datetime RequestedAt
+    }
+
+    TimeSlots {
+        int SlotID PK
+        int SectionID FK
+        varchar DayOfWeek
+        varchar StartTime
+        varchar EndTime
+        varchar RoomNumber
+    }
+
+    Users {
+        int UserID PK
+        varchar Username UK
+        varchar PasswordHash
+        varchar Role
+        varchar EnrollmentNo FK
+        int InstructorID FK
+    }
+
+    AuditLog {
+        int LogID PK
+        varchar TableName
+        varchar Operation
+        text OldValues
+        text NewValues
+    }
+
+    QueryMetrics {
+        int MetricID PK
+        varchar QueryName
+        decimal ExecutionTimeMs
+        varchar IsolationLevel
+    }
+
+    BackupHistory {
+        int BackupID PK
+        varchar BackupType
+        varchar BackupPath
+        varchar Status
+    }
+
+    Courses ||--o{ Sections : offers
+    Instructors ||--o{ Sections : teaches
+    Courses ||--o{ Prerequisites : requires
+    Prerequisites }o--|| Courses : prerequisite_of
+    Students ||--o{ Enrollments : registers
+    Sections ||--o{ Enrollments : has
+    Students ||--o{ Waitlist : queues
+    Sections ||--o{ Waitlist : holds
+    Sections ||--o{ TimeSlots : scheduled_in
+    Students |o--o{ Users : student_login
+    Instructors |o--o{ Users : instructor_login

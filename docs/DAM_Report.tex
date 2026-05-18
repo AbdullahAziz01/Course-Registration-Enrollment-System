@@ -1,0 +1,403 @@
+% ============================================================
+% DAM Final Project Report — Course Registration System
+% Overleaf: pdfLaTeX
+% Upload 5 images into folder: figures/
+% ============================================================
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{grffile}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{tocloft}
+
+\graphicspath{{figures/}}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  urlcolor=blue,
+  citecolor=blue
+}
+
+% SQL listings
+\lstdefinestyle{sqlstyle}{
+  language=SQL,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{blue}\bfseries,
+  commentstyle=\color{gray},
+  stringstyle=\color{teal},
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  stepnumber=1,
+  numbersep=8pt,
+  frame=single,
+  breaklines=true,
+  showstringspaces=false,
+  tabsize=2
+}
+\lstset{style=sqlstyle}
+
+% Section formatting
+\titleformat{\section}{\large\bfseries}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
+
+% Header/footer
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Course Registration System — DAM Report}
+\fancyhead[R]{\small Bahria University Islamabad}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% --- EDIT THESE ---
+\newcommand{\coursename}{Database Administration and Management}
+\newcommand{\submissiondate}{18\textsuperscript{th} May 2026}
+\newcommand{\repoUrl}{https://github.com/YOUR\_USERNAME/course-registration-dam}
+
+\begin{document}
+
+% ===================== TITLE PAGE =====================
+\begin{titlepage}
+  \centering
+  \vspace*{1.5cm}
+  {\LARGE\bfseries Course Registration \& Enrollment System\par}
+  \vspace{0.6cm}
+  {\Large Final Project Report\par}
+  \vspace{1.2cm}
+  \rule{0.75\textwidth}{0.6pt}\\[0.4cm]
+  {\large \coursename}\\[0.4cm]
+  \rule{0.75\textwidth}{0.6pt}
+  \vfill
+
+  \begin{flushleft}
+    \large
+    \textbf{Project Title:} Course Registration \& Enrollment System\\[0.4cm]
+    \textbf{Submitted By:}\\[0.2cm]
+    \hspace{1em}M Abdullah Bin Abdul Aziz \hfill (01-135231-043)\\
+    \hspace{1em}Maahin Khalid \hfill (01-135231-044)\\[0.6cm]
+    \textbf{Instructor:} Mr Muhammad Asif\\[0.3cm]
+    \textbf{Submission Date:} \submissiondate
+  \end{flushleft}
+
+  \vfill
+  {\large Department of Computer Science}\\[0.2cm]
+  {\large IT, Bahria University Islamabad}
+\end{titlepage}
+
+\pagenumbering{roman}
+\tableofcontents
+\newpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+% ===================== 1 ABSTRACT =====================
+\section{Abstract}
+This project implements a full-stack \textbf{Course Registration and Enrollment System} for a university setting. The core deliverable is a normalized relational database, \texttt{CourseRegistrationDB}, hosted on \textbf{Microsoft SQL Server}. The schema models students, courses, sections, instructors, enrollments, prerequisites, waitlists, and timetable slots. Business rules are enforced through \textbf{stored procedures} (transactional enrollment, drops with waitlist promotion, reporting, backup, concurrency experiments, and index analysis), \textbf{triggers} (audit logging and seat integrity), and \textbf{indexes} for query performance.
+
+An \textbf{Express.js} REST API connects the database to a \textbf{React (Vite)} single-page application. Students browse courses, enroll or drop sections, and view their portal; administrators access audit logs, query metrics, index DMV snapshots, concurrency lab results, backup history, and enrollment reports. The system demonstrates practical DAM concepts: referential integrity, ACID transactions, isolation levels, indexing strategy, backup/recovery, and operational monitoring.
+
+% ===================== 2 INTRODUCTION =====================
+\section{Introduction}
+University course registration involves concurrent access by many students, strict business rules (prerequisites, seat limits, schedule conflicts), and a need for reliable audit trails. Manual or ad-hoc solutions are error-prone and difficult to scale. A well-designed database management system centralizes these rules at the data layer, ensuring consistency regardless of the client application.
+
+This project addresses the problem by building \texttt{CourseRegistrationDB} on SQL Server with server-side logic for enrollment workflows, then exposing that logic through a secure API and a modern web interface. The emphasis of this report is on \textbf{database design and administration}; the frontend is presented as the presentation layer that consumes database-backed services.
+
+% ===================== 3 PROJECT MOTIVATION =====================
+\section{Project Motivation}
+The primary goals of this project are:
+\begin{itemize}[noitemsep]
+  \item Design a normalized schema that accurately represents academic registration entities and relationships.
+  \item Implement transactional enrollment and drop operations with prerequisite checks, duplicate prevention, schedule conflict detection, and waitlist handling.
+  \item Demonstrate database administration tasks: indexing, performance measurement, concurrency isolation experiments, audit logging, and backup/recovery.
+  \item Provide role-based access (Admin, Student, Instructor) integrated with application authentication.
+  \item Deliver an end-to-end demonstrable system suitable for evaluation in a DAM course context.
+\end{itemize}
+
+% ===================== 4 PROJECT STRUCTURE =====================
+\section{Project Structure}
+The repository is organized into three main layers:
+
+\begin{itemize}[noitemsep]
+  \item \texttt{database/} — SQL scripts executed in SSMS (schema, procedures, triggers, indexes, seed data).
+  \item \texttt{backend/} — Node.js Express API with \texttt{mssql} driver, JWT authentication, and admin endpoints.
+  \item \texttt{frontend/} — React (Vite) SPA with role-protected routes and admin dashboards.
+\end{itemize}
+
+Scripts in \texttt{database/} must be run in order:
+\begin{enumerate}[noitemsep]
+  \item \texttt{001\_create\_tables.sql}
+  \item \texttt{002\_stored\_procedures.sql}
+  \item \texttt{003\_triggers.sql}
+  \item \texttt{004\_indexes.sql}
+  \item \texttt{005\_seed\_data.sql}
+\end{enumerate}
+
+% ===================== 5 DATABASE DESIGN =====================
+\section{Database Design}
+
+\subsection{Overview}
+The database \texttt{CourseRegistrationDB} contains \textbf{13 tables} grouped into core academic entities, operational support tables, and administration/monitoring tables.
+
+\begin{table}[h]
+  \centering
+  \caption{Core tables and purpose}
+  \label{tab:tables}
+  \begin{tabular}{@{}llp{7.5cm}@{}}
+    \toprule
+    \textbf{Table} & \textbf{Type} & \textbf{Purpose} \\
+    \midrule
+    Students & Core & Student master data (enrollment no., CGPA, department) \\
+    Courses & Core & Course catalog \\
+    Instructors & Core & Faculty records \\
+    Sections & Core & Course offerings per semester with seat capacity \\
+    Prerequisites & Junction & Course prerequisite relationships \\
+    Enrollments & Transactional & Student--section registrations and grades \\
+    Waitlist & Transactional & FIFO queue when sections are full \\
+    TimeSlots & Core & Weekly schedule per section \\
+    Users & Security & Login accounts linked to students/instructors \\
+    AuditLog & Admin & Change history (INSERT/UPDATE/DELETE) \\
+    QueryMetrics & Admin & Query timing and concurrency test results \\
+    BackupHistory & Admin & Backup job status and paths \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Entity--Relationship Diagram}
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.95\textwidth]{{ER diagram.png}}
+  \caption{Entity--Relationship diagram of \texttt{CourseRegistrationDB}.}
+  \label{fig:er}
+\end{figure}
+
+Key relationships include:
+\begin{itemize}[noitemsep]
+  \item \textbf{Sections} $\rightarrow$ \textbf{Courses}, \textbf{Instructors} (many sections per course/instructor).
+  \item \textbf{Enrollments} $\rightarrow$ \textbf{Students}, \textbf{Sections}.
+  \item \textbf{Prerequisites} self-references \textbf{Courses} (course $\rightarrow$ prerequisite course).
+  \item \textbf{Users} optionally links to \textbf{Students} or \textbf{Instructors}.
+\end{itemize}
+
+\subsection{Integrity Constraints}
+The schema enforces data quality through:
+\begin{itemize}[noitemsep]
+  \item Primary and foreign keys on all relationships.
+  \item \texttt{CHECK} constraints: semester (1--8), CGPA (0.00--4.00), credit hours (1--6), enrollment status enum, backup type enum.
+  \item \texttt{UNIQUE} constraints: course code, section per semester, waitlist per student--section.
+  \item \texttt{DEFAULT} and \texttt{IDENTITY} columns for audit timestamps and surrogate keys.
+\end{itemize}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.85\textwidth]{{tables ss.png}}
+  \caption{SQL Server Object Explorer showing \texttt{CourseRegistrationDB} tables.}
+  \label{fig:ssms-tables}
+\end{figure}
+
+% ===================== 6 SCHEMA IMPLEMENTATION =====================
+\section{Schema Implementation}
+Table creation is defined in \texttt{001\_create\_tables.sql}. Below is an excerpt from the \texttt{Enrollments} table illustrating foreign keys and status validation:
+
+\begin{lstlisting}
+CREATE TABLE Enrollments (
+    EnrollmentID INT IDENTITY(1,1) PRIMARY KEY,
+    EnrollmentNo VARCHAR(20) NOT NULL,
+    SectionID INT NOT NULL,
+    EnrolledAt DATETIME2 DEFAULT GETDATE(),
+    Status VARCHAR(20) DEFAULT 'Active'
+        CHECK (Status IN ('Active','Dropped','Waitlisted',
+                          'Completed','Failed')),
+    Grade VARCHAR(2) NULL,
+    FOREIGN KEY (EnrollmentNo) REFERENCES Students(EnrollmentNo),
+    FOREIGN KEY (SectionID) REFERENCES Sections(SectionID)
+);
+\end{lstlisting}
+
+% ===================== 7 STORED PROCEDURES =====================
+\section{Stored Procedures}
+Six stored procedures encapsulate critical business and administration logic in \texttt{002\_stored\_procedures.sql}:
+
+\begin{table}[h]
+  \centering
+  \caption{Stored procedures summary}
+  \begin{tabular}{@{}llp{6.8cm}@{}}
+    \toprule
+    \textbf{Procedure} & \textbf{Category} & \textbf{Description} \\
+    \midrule
+    \texttt{sp\_EnrollStudent} & Transaction & Prerequisite, duplicate, conflict checks; seat lock; waitlist \\
+    \texttt{sp\_DropCourse} & Transaction & Drop enrollment; restore seat; FIFO waitlist promotion \\
+    \texttt{sp\_GetEnrollmentReport} & Reporting & Section capacity, waitlist count, fill percentage \\
+    \texttt{sp\_TestConcurrency} & DAM Lab & Isolation level comparison with timing metrics \\
+    \texttt{sp\_AnalyzeIndexPerformance} & Performance & Dynamic SQL execution with IO statistics \\
+    \texttt{sp\_BackupDatabase} & Backup & Full/differential backup with history logging \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Enrollment Procedure (\texttt{sp\_EnrollStudent})}
+The enrollment procedure runs inside an explicit transaction with \texttt{SET XACT\_ABORT ON}. It validates prerequisites against completed courses, prevents duplicate or conflicting enrollments, detects timetable overlaps via \texttt{TimeSlots}, and uses \texttt{UPDLOCK, ROWLOCK} when reading seat availability to reduce race conditions. If seats remain, it inserts an active enrollment and decrements \texttt{SeatsAvailable}; otherwise the student is added to the waitlist.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.95\textwidth]{{stored procedures ss.png}}
+  \caption{Stored procedures deployed under \texttt{Programmability} in SSMS, including \texttt{sp\_EnrollStudent}.}
+  \label{fig:sp-enroll}
+\end{figure}
+
+\subsection{Drop and Waitlist Promotion (\texttt{sp\_DropCourse})}
+When a student drops an active enrollment, the procedure marks the row as \texttt{Dropped}, increments available seats, and promotes the oldest waitlisted student (ordered by \texttt{RequestedAt}, then \texttt{WaitlistID}) into an active enrollment automatically.
+
+% ===================== 8 TRIGGERS =====================
+\section{Triggers}
+Three triggers in \texttt{003\_triggers.sql} provide auditing and safety:
+
+\begin{itemize}[noitemsep]
+  \item \texttt{trg\_Enrollment\_Audit} — logs INSERT/UPDATE/DELETE on \texttt{Enrollments} to \texttt{AuditLog} using JSON snapshots.
+  \item \texttt{trg\_Section\_Audit} — logs seat capacity changes on \texttt{Sections}.
+  \item \texttt{trg\_PreventOverEnrollment} — rolls back updates that would set \texttt{SeatsAvailable} below zero.
+\end{itemize}
+
+% ===================== 9 INDEXES =====================
+\section{Indexes and Query Performance}
+The script \texttt{004\_indexes.sql} creates idempotent non-clustered indexes targeting frequent access patterns:
+
+\begin{itemize}[noitemsep]
+  \item \texttt{Enrollments}: student, section, status, and a \textbf{covering index} on \texttt{(EnrollmentNo, SectionID) INCLUDE (Status, Grade, EnrolledAt)}.
+  \item \texttt{Waitlist}: composite on \texttt{(SectionID, RequestedAt, WaitlistID)} for FIFO promotion.
+  \item \texttt{AuditLog}, \texttt{QueryMetrics}, \texttt{Users}: filters for admin dashboards.
+\end{itemize}
+
+\texttt{sp\_AnalyzeIndexPerformance} records execution time into \texttt{QueryMetrics} after running a test query with \texttt{STATISTICS IO ON}.
+
+% ===================== 10 BACKUP =====================
+\section{Backup and Recovery}
+\texttt{sp\_BackupDatabase} performs full or differential backups using \texttt{BACKUP DATABASE ... WITH COMPRESSION}, logging start time, path, status, and errors in \texttt{BackupHistory}. This supports DAM learning objectives around disaster recovery and operational maintenance.
+
+% ===================== 11 CONCURRENCY =====================
+\section{Concurrency and Transaction Isolation}
+Enrollment uses explicit transactions and row-level locking during seat checks. For experimentation, \texttt{sp\_TestConcurrency} sets isolation levels (\texttt{READ COMMITTED}, \texttt{SERIALIZABLE}, \texttt{READ UNCOMMITTED}), reads seat counts twice with a deliberate delay, and records whether the two reads were consistent along with duration in milliseconds.
+
+% ===================== 12 SEED DATA =====================
+\section{Seed Data and Authentication}
+\texttt{005\_seed\_data.sql} populates sample students, courses, sections, time slots, prerequisites, and user accounts. Demo credentials include \texttt{admin / password} (Admin) and \texttt{ali.student / password} (Student). The \texttt{Users} table stores bcrypt password hashes and roles (\texttt{Admin}, \texttt{Student}, \texttt{Instructor}), with optional links to \texttt{Students} or \texttt{Instructors}.
+
+% ===================== 13 BACKEND (BRIEF) =====================
+\section{Backend API Layer}
+The Express backend (\texttt{backend/}) provides a thin service layer over SQL Server:
+\begin{itemize}[noitemsep]
+  \item JWT-based authentication (\texttt{/api/auth/login}, register).
+  \item Enrollment endpoints calling \texttt{sp\_EnrollStudent} and \texttt{sp\_DropCourse}.
+  \item Admin routes: audit log (paginated filters), query metrics, index DMV snapshot, concurrency test, backup trigger, enrollment report.
+\end{itemize}
+Configuration is via \texttt{.env} (\texttt{DB\_SERVER}, \texttt{DB\_NAME}, \texttt{JWT\_SECRET}). The API runs on port 5000 and is proxied by Vite during development.
+
+This layer is intentionally secondary to the database in this report; all critical business rules reside in stored procedures.
+
+% ===================== 14 FRONTEND =====================
+\section{Frontend Web Application}
+The React (Vite) frontend (\texttt{frontend/src/}) provides the user interface. Routing is defined in \texttt{App.jsx} with protected routes by role.
+
+\subsection{Public and Student Features}
+\begin{itemize}[noitemsep]
+  \item \textbf{Login / Register} — JWT session stored in context; redirects when authenticated.
+  \item \textbf{Home} — landing dashboard after login.
+  \item \textbf{Courses / Course Detail} — browse catalog, view sections, prerequisites, and schedules.
+  \item \textbf{Student Portal} — view enrollments, enroll in sections, drop courses (calls API $\rightarrow$ stored procedures).
+  \item \textbf{Instructors} — list faculty by department.
+\end{itemize}
+
+\subsection{Admin Features}
+\begin{itemize}[noitemsep]
+  \item Admin Dashboard, Enrollment Report, Students, Users management.
+  \item Audit Log viewer (filters by table, operation, date range).
+  \item Query Metrics, Index DMV snapshot, Concurrency Lab, Backup management.
+\end{itemize}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.9\textwidth]{{student portal ss.png}}
+  \caption{Student portal (my enrollments): schedule, active courses, grades, and drop actions.}
+  \label{fig:ui-portal}
+\end{figure}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.9\textwidth]{{admin portal ss.png}}
+  \caption{Admin dashboard: system status, statistics, and links to Audit, Metrics, Backup, and Report.}
+  \label{fig:ui-admin}
+\end{figure}
+
+% ===================== 15 RESULTS =====================
+\section{Results and Discussion}
+The system successfully demonstrates end-to-end course registration with database-enforced rules:
+\begin{itemize}[noitemsep]
+  \item Students cannot enroll without meeting prerequisites or when schedule conflicts exist.
+  \item Full sections route students to the waitlist; drops trigger automatic FIFO promotion.
+  \item Audit triggers provide traceability for enrollment and seat changes.
+  \item Indexes and \texttt{QueryMetrics} support observable performance tuning.
+  \item Backup procedure integrates operational recovery into the same database.
+  \item The React UI exposes these capabilities without duplicating business logic in the client.
+\end{itemize}
+
+Limitations include single-instance deployment, reliance on SQL Server backup paths accessible to the database engine service account, and concurrency tests that illustrate isolation concepts rather than simulating hundreds of parallel clients.
+
+% ===================== 16 CONCLUSION =====================
+\section{Conclusion}
+We designed and implemented \texttt{CourseRegistrationDB} as the foundation of a university course registration system, applying DAM principles: normalization, constraints, stored procedures, triggers, indexing, transactions, auditing, and backup. The Express API and React frontend validate that the database layer can serve real application workloads while keeping critical logic centralized in SQL Server. The project meets the course objectives of practical database administration and management.
+
+% ===================== 17 FUTURE WORK =====================
+\section{Future Work}
+\begin{itemize}[noitemsep]
+  \item Add instructor-facing views for section rosters and grade submission.
+  \item Implement log shipping or automated backup schedules via SQL Agent.
+  \item Extend concurrency testing with automated parallel load scripts.
+  \item Add email notifications for waitlist promotion.
+  \item Deploy to cloud-hosted SQL Server with HTTPS and production secrets management.
+\end{itemize}
+
+% ===================== APPENDIX =====================
+\section{Appendix}
+
+\subsection{Key Files}
+\begin{longtable}{@{}lp{10cm}@{}}
+  \toprule
+  \textbf{File} & \textbf{Role} \\
+  \midrule
+  \endhead
+  \texttt{database/001\_create\_tables.sql} & Creates all tables and constraints \\
+  \texttt{database/002\_stored\_procedures.sql} & Enrollment, drop, report, concurrency, index, backup \\
+  \texttt{database/003\_triggers.sql} & Audit and over-enrollment prevention \\
+  \texttt{database/004\_indexes.sql} & Performance indexes \\
+  \texttt{database/005\_seed\_data.sql} & Sample data and demo users \\
+  \texttt{backend/config/db.js} & SQL Server connection pool \\
+  \texttt{backend/controllers/enrollment.controller.js} & Calls enrollment SPs \\
+  \texttt{frontend/src/App.jsx} & React routes and role protection \\
+  \texttt{frontend/src/pages/Portal.jsx} & Student enrollment UI \\
+  \texttt{frontend/src/pages/admin/*} & Admin DAM tools UI \\
+  \bottomrule
+\end{longtable}
+
+\subsection{Repository Link}
+Source code and SQL scripts: \url{\repoUrl}
+
+\subsection{Figures Included in This Report}
+\begin{enumerate}
+  \item \texttt{figures/ER diagram.png} — Entity--Relationship diagram.
+  \item \texttt{figures/tables ss.png} — SSMS Object Explorer, all tables.
+  \item \texttt{figures/stored procedures ss.png} — Stored procedures in SSMS.
+  \item \texttt{figures/student portal ss.png} — Student portal (\texttt{/portal}).
+  \item \texttt{figures/admin portal ss.png} — Admin dashboard.
+\end{enumerate}
+
+\end{document}

@@ -1,0 +1,174 @@
+% ============================================================
+% ER Diagram — CourseRegistrationDB
+% Overleaf: pdfLaTeX (no extra packages needed)
+% ============================================================
+\documentclass[11pt,a4paper,landscape]{article}
+\usepackage[margin=0.6in]{geometry}
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, calc, fit}
+
+% Helper for attribute lines inside entity boxes (NOT a TikZ style)
+\newcommand{\attr}[1]{{\scriptsize\normalfont\color{black!70} #1}}
+
+\tikzset{
+  entity/.style={
+    draw=black!70,
+    fill=blue!6,
+    rounded corners=2pt,
+    minimum width=2.6cm,
+    align=center,
+    font=\small\bfseries,
+    inner sep=4pt
+  },
+  entitywide/.style={
+    entity,
+    minimum width=3.2cm
+  },
+  adminentity/.style={
+    entity,
+    fill=orange!10,
+    draw=orange!60!black
+  },
+  rel/.style={
+    ->,
+    >=Stealth,
+    thick,
+    draw=black!55
+  },
+  rellabel/.style={
+    font=\scriptsize\itshape,
+    fill=white,
+    inner sep=1pt,
+    text=black!65
+  },
+  cardinal/.style={
+    font=\tiny\bfseries,
+    fill=white,
+    inner sep=0.5pt
+  }
+}
+
+\begin{document}
+\thispagestyle{empty}
+\begin{center}
+  {\Large\bfseries Entity--Relationship Diagram}\\[0.15cm]
+  {\normalsize Database: \texttt{CourseRegistrationDB} \quad|\quad DAM Project}
+\end{center}
+\vspace{0.25cm}
+
+\begin{center}
+\begin{tikzpicture}[
+  node distance=1.1cm and 1.4cm
+]
+
+% ---------- Core entities ----------
+\node[entity] (courses) {Courses\\ \attr{PK: CourseID}};
+
+\node[entity, right=3.8cm of courses] (instructors) {Instructors\\ \attr{PK: InstructorID}};
+
+\node[entitywide, below=1.3cm of courses] (sections) {Sections\\ \attr{PK: SectionID}\\ \attr{FK: CourseID, InstructorID}};
+
+\node[entity, left=3.2cm of sections] (students) {Students\\ \attr{PK: EnrollmentNo}};
+
+\node[entitywide, below=1.2cm of sections] (timeslots) {TimeSlots\\ \attr{PK: SlotID}\\ \attr{FK: SectionID}};
+
+\node[entitywide, left=1.0cm of timeslots, below=1.0cm of students] (enrollments) {Enrollments\\ \attr{PK: EnrollmentID}\\ \attr{FK: EnrollmentNo, SectionID}};
+
+\node[entitywide, right=1.0cm of timeslots] (waitlist) {Waitlist\\ \attr{PK: WaitlistID}\\ \attr{FK: EnrollmentNo, SectionID}};
+
+\node[entity, above left=0.9cm and 0.6cm of courses] (prereq) {Prerequisites\\ \attr{PK: CourseID}\\ \attr{PK: PrerequisiteCourseID}};
+
+\node[entitywide, below=1.0cm of enrollments] (users) {Users\\ \attr{PK: UserID}\\ \attr{FK: EnrollmentNo (opt.)}\\ \attr{FK: InstructorID (opt.)}};
+
+% ---------- Admin entities (no FKs) ----------
+\node[adminentity, below=3.6cm of sections] (audit) {AuditLog\\ \attr{PK: LogID}};
+
+\node[adminentity, left=2.2cm of audit] (metrics) {QueryMetrics\\ \attr{PK: MetricID}};
+
+\node[adminentity, right=2.2cm of audit] (backup) {BackupHistory\\ \attr{PK: BackupID}};
+
+% Admin group box (drawn after nodes; no background layer needed)
+\node[fit=(audit)(metrics)(backup), draw=orange!50, dashed, rounded corners=4pt,
+  inner sep=14pt, fill=orange!5,
+  label={[font=\small\bfseries]above:Admin / Monitoring (no FK links)}] (admingroup) {};
+
+% ---------- Relationships: Courses - Sections ----------
+\draw[rel] (courses.south) -- (sections.north)
+  node[pos=0.15, cardinal] {1}
+  node[pos=0.85, cardinal] {N};
+\node[rellabel] at ($(courses.south)!0.5!(sections.north)$) {offers};
+
+% Courses - Prerequisites
+\draw[rel] (courses.west) -- ++(-0.5,0) |- (prereq.west);
+\draw[rel] (prereq.east) -| (courses.north west);
+\node[rellabel] at ($(courses.west)!0.3!(prereq.west)+(-0.3,0)$) {requires};
+\node[rellabel] at ($(prereq.east)!0.7!(courses.north west)+(0.2,0.1)$) {prerequisite of};
+
+% Instructors - Sections
+\draw[rel] (instructors.south west) -- (sections.north east)
+  node[pos=0.12, cardinal] {1}
+  node[pos=0.88, cardinal] {N};
+\node[rellabel] at ($(instructors.south west)!0.45!(sections.north east)$) {teaches};
+
+% Sections - TimeSlots
+\draw[rel] (sections.south) -- (timeslots.north)
+  node[pos=0.15, cardinal] {1}
+  node[pos=0.85, cardinal] {N};
+\node[rellabel] at ($(sections.south)!0.5!(timeslots.north)$) {scheduled in};
+
+% Students - Enrollments
+\draw[rel] (students.south east) -- (enrollments.north west)
+  node[pos=0.15, cardinal] {1}
+  node[pos=0.85, cardinal] {N};
+\node[rellabel] at ($(students.south east)!0.5!(enrollments.north west)$) {registers};
+
+% Sections - Enrollments
+\draw[rel] (sections.south west) -- (enrollments.north east)
+  node[pos=0.85, cardinal] {N};
+
+% Students - Waitlist
+\draw[rel] (students.east) -- ++(0.6,0) |- (waitlist.west)
+  node[pos=0.12, cardinal] {1}
+  node[pos=0.88, cardinal] {N};
+\node[rellabel] at ($(students.east)!0.35!(waitlist.west)+(0,0.15)$) {queues};
+
+% Sections - Waitlist
+\draw[rel] (sections.east) -- ++(0.5,0) |- (waitlist.north)
+  node[pos=0.88, cardinal] {N};
+
+% Students - Users (optional FK)
+\draw[rel, dashed] (students.south) -- (users.north west)
+  node[pos=0.2, cardinal] {0--1}
+  node[pos=0.8, cardinal] {N};
+\node[rellabel] at ($(students.south)!0.55!(users.north west)$) {login};
+
+% Instructors - Users (optional FK)
+\draw[rel, dashed] (instructors.south) -- ++(0,-0.8) -| (users.north east)
+  node[pos=0.8, cardinal] {N};
+
+% Legend
+\node[draw, rounded corners, align=left, font=\scriptsize, anchor=north east,
+  fill=white, inner sep=5pt] at ([xshift=-0.2cm,yshift=-0.2cm]courses.north east) {
+  \textbf{Legend}\\[2pt]
+  Solid = foreign key\\
+  Dashed = optional FK\\
+  1 / N = cardinality\\
+  Orange = admin tables
+};
+
+\end{tikzpicture}
+\end{center}
+
+\vspace{0.3cm}
+{\small
+\textbf{Relationship summary.}
+\textit{Courses} $\rightarrow$ \textit{Sections} (1:N);
+\textit{Instructors} $\rightarrow$ \textit{Sections} (1:N);
+\textit{Prerequisites} links \textit{Courses} to \textit{Courses} (M:N);
+\textit{Students} $\rightarrow$ \textit{Enrollments} / \textit{Waitlist} (1:N);
+\textit{Sections} $\rightarrow$ \textit{Enrollments}, \textit{Waitlist}, \textit{TimeSlots} (1:N);
+\textit{Users} optionally references \textit{Students} or \textit{Instructors}.
+\textit{AuditLog}, \textit{QueryMetrics}, and \textit{BackupHistory} are populated by triggers and stored procedures.
+}
+
+\end{document}

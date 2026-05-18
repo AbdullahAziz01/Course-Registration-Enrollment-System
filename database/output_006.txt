@@ -1,0 +1,4 @@
+Changed database context to 'CourseRegistrationDB'.
+Waitlist.Position not present — OK.
+Waitlist.RequestedAt already exists — OK.
+=== Waitlist cleanup finished ===
